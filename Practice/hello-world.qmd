@@ -1,0 +1,5 @@
+Hello World ![Krasses Bild](images/whole-game.png)
+
+```{r}
+knitr::include_graphics(here::here("images","whole-game.png"))
+```
