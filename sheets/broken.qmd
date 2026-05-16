@@ -1,0 +1,27 @@
+---
+title: "broken"
+format: pdf
+---
+
+```{r}
+library(palmerpenguins)
+library(tidyverse)
+head(penguins)
+```
+
+```{r}
+penguins |>
+      filter(species == "Adelie") |>
+      ggplot(aes(x = bill_length_mm, y = bill_depth_mm)) +
+      geom_point()
+```
+
+the problem: the library tidyverse was missing for ggplot and the = must be a ==
+
+There are three separate problems, each surfacing from a different layer of the stack. Chunks knit top-to-bottom, so you will encounter them in this order:
+
+1.  **R code error** in the second chunk: `filter(species = "Adelie")` uses `=` (argument assignment) instead of `==` (equality). dplyr raises an error like *“Problem while computing `..1 = species = \"Adelie\"`”*. Fix: `filter(species == "Adelie")`.
+
+2.  **Missing library** (still second chunk, revealed after you fix bug 1): `ggplot2` is not loaded, so `ggplot()` is not found. Add `library(ggplot2)` (or `library(tidyverse)`).
+
+3.  **Knitr chunk-option error** in the third chunk: `echo=TREU` is evaluated by knitr *before* the chunk body runs. `TREU` is not a defined object, so knitr aborts with `object 'TREU' not found`. Fix: `echo=TRUE`.

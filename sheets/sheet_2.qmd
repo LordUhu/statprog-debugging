@@ -1,0 +1,341 @@
+---
+title: "sheet_2"
+format: html
+---
+
+Exercise 1: Naming Functions
+
+1.A good function name is a verb or short phrase that tells you what the function does without having to read its body. Badly named functions (f1, do_stuff, helper2) force every reader — including future-you — to re-derive intent from the code each time.
+
+```         
+The exercises below are adapted from R4DS, Chapter 26.
+
+Read the source code for each of the following two functions, puzzle out what they do, and then brainstorm better names.
+```
+
+```{r}
+library(stringr)
+f1 <- function(string, prefix) {
+  str_sub(string, 1, str_length(prefix)) == prefix
+}
+
+f3 <- function(x, y) {
+  rep(y, length.out = length(x))
+}
+
+```
+
+for f1: starts_with(str,word) would be a better name, so the fct returns if the string starts with the word perfix for f3: print_v_length_ofy_often(vec,v)
+
+2.Make a case for why norm_r(), norm_d() etc. would be better than rnorm(), dnorm()1. Make a case for the opposite. How could you make the names even clearer?
+
+its always better to sperate words somehow like in snake_chase with \_ or in with someThing
+
+# Exercise 2: Using Functions to Package Code
+
+Last week you wrote a bit of code to filter and plot the `palmerpenguins` data. Copy-pasting that code every time you want the same plot for a different species is a recipe for bugs — the moment you change one copy and forget the others, your plots start disagreeing. Turning the code into a function fixes this: there is one place that defines the behaviour, and you invoke it with different arguments.
+
+1.  Take a look at the following code. Wrap this code in a function with a fitting name and appropriate arguments.
+
+2.  Add a docstring to your function that explains what the function does, its arguments, and its return value.
+
+3.  Test your function by calling it with different arguments and checking the output. Make sure to test edge cases:
+
+    -   What happens if you pass in a species name that doesn’t exist (e.g. `"Penguin"`)?
+
+    -   What happens if you pass a column name that isn’t in the data (e.g. `x_var = "fluffiness"`)?
+
+    -   What happens if you pass a non-numeric column (e.g. `x_var = "island"`)?
+
+    Write down what you *expect* to happen for each case before running it — are the actual errors informative? We’ll fix the bad ones in Exercise 3.
+
+    ```{r}
+    library(palmerpenguins)
+    library(tidyverse)
+
+    penguins %>%
+      filter(species == "Adelie") %>%
+      stopifnot(nrow)
+      ggplot(aes(x = bill_length_mm, y = bill_depth_mm)) +
+      geom_point() +
+      labs(title = "Bill Length vs. Bill Depth for Adelie Penguins",
+           x = "Bill Length (mm)",
+           y = "Bill Depth (mm)")
+    ```
+
+```{r}
+library(palmerpenguins)
+library(tidyverse)
+#' Plot 
+#' @description The function takes first of all the dataset, it then filters the dataset with col == col_value and then draws a scatter plot with the x axes being the x_row and the y_axes being the y_row variable, The rest of the arguments are the displayed name for the x and y axes and the title for the plot.
+#' @param df the dataset
+#' @return a plot
+#' @example  plot_one_coltyp(penguins,species,"Adelie",bill_length_mm,bill_depth_mm,"Bill Length vs. Bill Depth for Adelie Penguins","Bill Length (mm)","Bill Depth (mm)")
+plot_one_coltyp = function(df, col, col_value, x_row, y_row, plot_title, x_title, y_title) {
+  df %>%
+    filter({{ col }} == col_value) %>%
+    ggplot(aes(x = {{ x_row }}, y = {{ y_row }})) + 
+    geom_point() +
+    labs(
+      title = plot_title,
+      x = x_title,
+      y = y_title
+    )
+}
+
+plot_one_coltyp(
+  penguins,
+  species,
+  "Adelie",
+  bill_length_mm,
+  bill_depth_mm,
+  "Bill Length vs. Bill Depth for Adelie Penguins",
+  "Bill Length (mm)",
+  "Bill Depth (mm)"
+)
+
+plot_one_coltyp(
+  penguins,
+  species,
+  "Pengiun",
+  bill_length_mm,
+  bill_depth_mm,
+  "Bill Length vs. Bill Depth for Adelie Penguins",
+  "Bill Length (mm)",
+  "Bill Depth (mm)"
+)
+
+plot_one_coltyp(
+  penguins,
+  flufiness,
+  "Adelie",
+  bill_length_mm,
+  bill_depth_mm,
+  "Bill Length vs. Bill Depth for Adelie Penguins",
+  "Bill Length (mm)",
+  "Bill Depth (mm)"
+)
+
+plot_one_coltyp(
+  penguins,
+  "island",
+  "Adelie",
+  bill_length_mm,
+  bill_depth_mm,
+  "Bill Length vs. Bill Depth for Adelie Penguins",
+  "Bill Length (mm)",
+  "Bill Depth (mm)"
+)
+```
+
+```{r}
+library(palmerpenguins)
+library(tidyverse)
+plot_penguin_bills = function(df, col_name, col_value, x_row, y_row, plot_title, x_title, y_title) {
+  df %>%
+    has_col(col_name) %>% 
+    plot_filter(col_name,col_value) %>%
+    ggplot(aes(x = {{ x_row }}, y = {{ y_row }})) + 
+    geom_point() +
+    labs(
+      title = plot_title,
+      x = x_title,
+      y = y_title
+    )
+}
+
+plot_filter = function(df, col_name, col_value) {
+  ret = df %>% filter({{ col_name }} == col_value)
+  return(
+    if (nrow(ret) == 0) {
+      stop("the plot would be empty")
+    } else {
+      ret
+    }
+  )
+}
+
+has_col = function(df, col_name) {
+  if (!(col_name %in% names(df))) {
+    stop("the colum_name is not in the dataframe names")
+  }
+}
+
+
+
+plot_penguin_bills(
+  penguins,
+  "species",
+  "Adelie",
+  bill_length_mm,
+  bill_depth_mm,
+  "Bill Length vs. Bill Depth for Adelie Penguins",
+  "Bill Length (mm)",
+  "Bill Depth (mm)"
+)
+
+```
+
+```{r}
+plot_penguin_bills = function(df, col_name, col_value, x_row, y_row, plot_title, x_title, y_title) {
+  df %>%
+    has_col(df,col_name) %>% 
+    plot_filter(df,col_name,col_value) %>%
+    ggplot(aes(x = {{ x_row }}, y = {{ y_row }})) + 
+    geom_point() +
+    labs(
+      title = plot_title,
+      x = x_title,
+      y = y_title
+    )
+}
+
+plot_filter = function(df, col_name, col_value) {
+  ret = df %>% filter({{ col_name }} == col_value)
+  return(
+    if (nrow(ret) == 0) {
+      stop("the plot would be empty")
+    } else {
+      ret
+    }
+  )
+}
+
+has_col = function(df, col_name) {
+  if (!(col_name %in% names(df))) {
+    stop("the colum_name is not in the dataframe names")
+  }
+}
+
+plot_penguin_bills(
+  penguins,
+  species,
+  "Adelie",
+  bill_length_mm,
+  bill_depth_mm,
+  "Bill Length vs. Bill Depth for Adelie Penguins",
+  "Bill Length (mm)",
+  "Bill Depth (mm)"
+)
+
+```
+
+```{r}
+calculate_2_x_times_iterative = function(x) {
+  result = 1
+  for (i in 1:x) {
+    result = result*2
+  }
+  result
+}
+
+calculate_2_x_times_recursion = function(x,v) {
+  if (x==0) {
+    v
+  } else {
+    calculate_2_x_times_recursion(x-1,v*2)
+  }
+}
+
+calculate_2_x_times_iterative(10)
+calculate_2_x_times_recursion(10,1)
+```
+
+```{r}
+fib_iterative = function(n) {
+  pre_last = 1
+  last = 0
+  result = 1
+  if (n==0) {
+    last
+  } else if (n == 1) {
+    pre_last
+  } else {
+    for (i in 1:n) {
+      result = pre_last + last
+      last = pre_last
+      pre_last = result 
+    }
+  result
+  }
+}
+
+fib_recursive = function(n) {
+  if (n == 0) {
+    0
+  } else if (n == 1) {
+    1
+  } else {
+    fib_recursive(n -2) + fib_recursive(n-1)
+  }
+}
+
+fib_iterative(5)
+fib_recursive(9)
+```
+
+recursive is a bit slower because be cause of the so called "nachklappern" and because there could be a stack overflow because of to many opened functions. If we would use end_recursion this problem would be solved.
+
+# Exercise 5: Refactoring
+
+A guiding principle: **DRY — Don’t Repeat Yourself.** If the same block of code appears in more than one place, there’s one behaviour with multiple copies. Change one, forget the others, and they drift out of sync.
+
+## Task 1: Spot the repetition
+
+Consider the following function that produces a small summary for a single species:
+
+```{r}
+summarise_species <- function(species_name) {
+  adelie_mean_bill <- mean(penguins$bill_length_mm[penguins$species == "Adelie"], na.rm = TRUE)
+  gentoo_mean_bill <- mean(penguins$bill_length_mm[penguins$species == "Gentoo"], na.rm = TRUE)
+  chinstrap_mean_bill <- mean(penguins$bill_length_mm[penguins$species == "Chinstrap"], na.rm = TRUE)
+
+  adelie_mean_mass <- mean(penguins$body_mass_g[penguins$species == "Adelie"], na.rm = TRUE)
+  gentoo_mean_mass <- mean(penguins$body_mass_g[penguins$species == "Gentoo"], na.rm = TRUE)
+  chinstrap_mean_mass <- mean(penguins$body_mass_g[penguins$species == "Chinstrap"], na.rm = TRUE)
+
+  if (species_name == "Adelie") {
+    cat("Adelie — mean bill:", adelie_mean_bill, "mean mass:", adelie_mean_mass, "\n")
+  } else if (species_name == "Gentoo") {
+    cat("Gentoo — mean bill:", gentoo_mean_bill, "mean mass:", gentoo_mean_mass, "\n")
+  } else if (species_name == "Chinstrap") {
+    cat("Chinstrap — mean bill:", chinstrap_mean_bill, "mean mass:", chinstrap_mean_mass, "\n")
+  }
+}
+```
+
+1.  Identify every piece of repetition in this function. How many distinct *ideas* are actually being expressed?
+
+2.  Rewrite the function so that:
+
+    -   the per-species means are not hard-coded,
+
+    -   there’s no long `if/else` chain on `species_name`,
+
+    -   the code would still work if a fourth species showed up in the data.
+
+        ```{r}
+        species_mean <- function(df, specie, col) {
+          mean(df[[col]][df$species == specie], na.rm = TRUE)
+        }
+        summarise_species = function(species_name) {
+          names = c("Adelie","Gentoo","Chinstrap")
+          
+          for (specie in names) {
+            
+          }
+        }
+        summarise_species <- function(species_name, data = penguins) {
+          row <- data %>%
+            filter(species == species_name) %>%
+            summarise(mean_bill = mean(bill_length_mm, na.rm = TRUE),
+                      mean_mass = mean(body_mass_g,    na.rm = TRUE))
+
+          cat(species_name,
+              "— mean bill:", row$mean_bill,
+              "mean mass:",   row$mean_mass, "\n")
+        }
+
+        summarise_species("Adelie")
+        summarise_species("Gentoo")
+        ```

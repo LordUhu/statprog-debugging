@@ -1,0 +1,45 @@
+---
+title: "frst_analysis"
+format: html
+---
+
+this loads the directory
+```{r}
+library(tidyverse)
+palmerpenguins::penguins %>%
+  filter(species == "Adelie") %>%
+  ggplot(
+    mapping = aes(
+      x = bill_length_mm,
+      y = bill_depth_mm
+    ) 
+  ) +
+  geom_point() +
+  theme_minimal() +
+  labs(
+    title = "bill depth vs bill length for Adelie pinguins",
+    x = "bill depth",
+    y = "bill length"
+  )
+
+library(dplyr)
+palmerpenguins::penguins %>%
+  group_by(species) %>%
+  summarise(
+    mean = mean(bill_length_mm,na.rm = T),
+    median = median(bill_length_mm, na.rm = T),
+    standard_deviasion = sd(bill_length_mm, na.rm = T)
+  )
+
+library(patchwork)
+palmerpenguins::penguins %>%
+  pivot_longer(
+    cols = c(bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_g),
+    names_to = "typ",
+    values_to = "values"
+  ) %>%
+  ggplot(aes(x = species, y = values, fill = species)) +
+  geom_boxplot() +
+  facet_wrap(~ typ, scales = "free_y")
+  
+```
